@@ -1,21 +1,26 @@
-
+import { emulator } from "./firebase";
 import React from "react";
-import ReactDOM from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import "@fontsource-variable/manrope";
+import { AuthProvider } from "./context/AuthContext";
 import App from "./App";
-import { AuthProvider } from "./context/AuthContext"; 
 import "./index.css";
+import "./styles/Portfolio.css";
+import "./styles/Forms.css";
+import "./styles/Responsive.css";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
+createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AuthProvider> {}
+      {emulator && (
+        <div className="emulator">
+          Local Firebase emulators · Use test credentials only
+        </div>
+      )}
+      <AuthProvider>
         <App />
       </AuthProvider>
     </BrowserRouter>
-  </React.StrictMode>
+  </React.StrictMode>,
 );
-
-
-
-

@@ -1,35 +1,44 @@
-
-import React from "react";
-import { Routes, Route } from "react-router-dom";
-import Home from "./pages/Home";
-import PortfolioPage from "./pages/Portfolio";
-import AlertsPage from "./pages/AlertsPage";
+import { Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
+import Portfolio from "./pages/Portfolio";
 import Market from "./pages/Market";
-import MarketData from "./components/MarketData";
+import AlertsPage from "./pages/AlertsPage";
 import Transactions from "./pages/Transactions";
 import Account from "./pages/Account";
 import AuthPage from "./pages/AuthPage";
-import PrivateRoute from './components/PrivateRoute';
+import Help from "./pages/Help";
+import { useAuth } from "./context/AuthContext";
+import { BookProvider } from "./context/BookContext";
 
-function App() {
+export default function App() {
+  const { currentUser } = useAuth();
   return (
     <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/portfolio" element={<PortfolioPage />} />
-        <Route path="/alerts" element={<AlertsPage />} />
-        <Route path="/market" element={<Market />} />
-        <Route path="/crypto-prices" element={<MarketData />} />
-        <Route path="/transactions" element={<Transactions />} />
-        <Route path="/account" element={<Account />} />
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/account" element={<PrivateRoute><Account /></PrivateRoute>} />
-<Route path="/portfolio" element={<PrivateRoute><PortfolioPage /></PrivateRoute>} />
-
+      <Route path="/auth" element={<AuthPage />} />
+      <Route
+        element={
+          <BookProvider key={currentUser?.uid || "visitor"}>
+            <Layout />
+          </BookProvider>
+        }
+      >
+        <Route index element={<Portfolio />} />
+        <Route path="portfolio" element={<Portfolio />} />
+        <Route path="market" element={<Market />} />
+        <Route
+          path="crypto-prices"
+          element={<Navigate replace to="/market" />}
+        />
+        <Route path="transactions" element={<Transactions />} />
+        <Route path="alerts" element={<AlertsPage />} />
+        <Route
+          path="account"
+          element={currentUser ? <Account /> : <Navigate replace to="/auth" />}
+        />
+        <Route path="support" element={<Help />} />
+        <Route path="privacy" element={<Help privacy />} />
+        <Route path="*" element={<Navigate replace to="/" />} />
       </Route>
     </Routes>
   );
 }
-
-export default App;

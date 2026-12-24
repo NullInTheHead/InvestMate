@@ -29,3 +29,4 @@ yarn-error.log*
 *-debug.log*
 playwright-report/
 test-results/
+/build-emulator/

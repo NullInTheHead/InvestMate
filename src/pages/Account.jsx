@@ -1,303 +1,211 @@
-// import React, { useState } from 'react';
-// import { signOut } from 'firebase/auth';
-// import { auth } from '../firebase';
-// import { useNavigate } from 'react-router-dom';
-// import '../styles/Account.css';
-// import { doc, getDoc } from "firebase/firestore";
-// import { useAuth } from "../context/AuthContext";
-// import { db } from "../firebase";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  signOut,
+  updatePassword,
+  updateProfile,
+} from "firebase/auth";
+import { LogOut } from "lucide-react";
+import { auth, db } from "../firebase";
+import { useAuth } from "../context/AuthContext";
+import { loadName, saveName, saveFeedback } from "../domain/repository.mjs";
 
-// useEffect(() => {
-//   const getUserData = async () => {
-//     const docRef = doc(db, "users", currentUser.uid);
-//     const docSnap = await getDoc(docRef);
-//     if (docSnap.exists()) {
-//       setUserData(docSnap.data());
-//     }
-//   };
-//   getUserData();
-// }, []);
-
-// <form onSubmit={handleUpdate}>
-//   <label>Full Name</label>
-//   <input type="text" value={name} onChange={e => setName(e.target.value)} />
-//   <label>New Password</label>
-//   <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-//   <button type="submit">Update Settings</button>
-// </form>
-
-
-// const handleUpdate = async (e) => {
-//     e.preventDefault();
-//     await updateProfile(currentUser, { displayName: name });
-//     if (newPassword) {
-//       await updatePassword(currentUser, newPassword);
-//     }
-//     await setDoc(doc(db, "users", currentUser.uid), { fullName: name }, { merge: true });
-//   };
-
-//   <form onSubmit={handleFeedback}>
-//   <textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Your feedback..." />
-//   <button type="submit">Send Feedback</button>
-// </form>
-
-// const handleFeedback = async (e) => {
-//     e.preventDefault();
-//     await addDoc(collection(db, "feedback"), {
-//       uid: currentUser.uid,
-//       message,
-//       timestamp: serverTimestamp()
-//     });
-//   };
-  
-
-// function Account() {
-//     const [displayName, setDisplayName] = useState(auth.currentUser?.displayName || '');
-// const [displayNameMsg, setDisplayNameMsg] = useState('');
-
-//   const [activeTab, setActiveTab] = useState('settings');
-//   const [email, setEmail] = useState(auth.currentUser?.email || '');
-//   const [password, setPassword] = useState('');
-//   const [msg, setMsg] = useState('');
-//   const [feedback, setFeedback] = useState('');
-//   const [feedbackStatus, setFeedbackStatus] = useState('');
-//   const navigate = useNavigate();
-
-//   const handleDisplayNameChange = async (e) => {
-//     e.preventDefault();
-//     try {
-//       await auth.currentUser.updateProfile({ displayName });
-//       setDisplayNameMsg("Display name updated successfully.");
-//     } catch (err) {
-//       setDisplayNameMsg("Error: " + err.message);
-//     }
-//   };
-  
-//   const handlePasswordChange = async (e) => {
-//     e.preventDefault();
-//     try {
-//       await auth.currentUser.updatePassword(password);
-//       setMsg('Password updated');
-//     } catch (err) {
-//       setMsg(err.message);
-//     }
-//   };
-
-//   const handleFeedbackSubmit = async (e) => {
-//     e.preventDefault();
-//     try {
-//       const db = (await import('firebase/firestore')).getFirestore();
-//       const { collection, addDoc } = await import('firebase/firestore');
-//       await addDoc(collection(db, 'feedback'), { text: feedback, createdAt: new Date() });
-//       setFeedback('');
-//       setFeedbackStatus('Feedback submitted');
-//     } catch (err) {
-//       setFeedbackStatus('Error: ' + err.message);
-//     }
-//   };
-
-//   const handleLogout = () => {
-//     signOut(auth).then(() => navigate('/auth'));
-//   };
-
-//   return (
-//     <div className="account-page">
-//       <h2>Account Settings</h2>
-//       <div className="tabs">
-//         <button onClick={() => setActiveTab('settings')}>Settings</button>
-//         <button onClick={() => setActiveTab('feedback')}>Feedback</button>
-//         <button onClick={handleLogout}>Logout</button>
-//       </div>
-
-//       {activeTab === 'settings' && (
-//         <div className="tab-content">
-//         <form onSubmit={handleDisplayNameChange}>
-//           <label>Display Name</label>
-//           <input
-//             type="text"
-//             value={displayName}
-//             placeholder="New display name"
-//             onChange={(e) => setDisplayName(e.target.value)}
-//           />
-//           <button type="submit">Update Display Name</button>
-//           {displayNameMsg && <p>{displayNameMsg}</p>}
-//         </form>
-      
-//         <form onSubmit={handlePasswordChange}>
-//           <label>New Password</label>
-//           <input
-//             type="password"
-//             value={password}
-//             placeholder="New Password"
-//             onChange={(e) => setPassword(e.target.value)}
-//             required
-//           />
-//           <button type="submit">Update Password</button>
-//           {msg && <p>{msg}</p>}
-//         </form>
-//       </div>
-      
-//       )}
-
-//       {activeTab === 'feedback' && (
-//         <div className="tab-content">
-//           <form onSubmit={handleFeedbackSubmit}>
-//             <textarea
-//               value={feedback}
-//               onChange={(e) => setFeedback(e.target.value)}
-//               placeholder="Enter your feedback..."
-//               required
-//             ></textarea>
-//             <button type="submit">Submit Feedback</button>
-//             {feedbackStatus && <p>{feedbackStatus}</p>}
-//           </form>
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
-
-// export default Account;
-
-import React, { useState, useEffect } from 'react';
-import { signOut, updateProfile, updatePassword } from 'firebase/auth';
-import { auth, db } from '../firebase';
-import { useNavigate } from 'react-router-dom';
-import { doc, getDoc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import '../styles/Account.css';
-import { useAuth } from '../context/AuthContext';
-
-function Account() {
-  const { currentUser } = useAuth();
-  const navigate = useNavigate();
-
-  const [activeTab, setActiveTab] = useState('settings');
-
-  const [name, setName] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [settingsMessage, setSettingsMessage] = useState('');
-
-  const [feedback, setFeedback] = useState('');
-  const [feedbackStatus, setFeedbackStatus] = useState('');
-
-  const [userData, setUserData] = useState({});
-
-  useEffect(() => {
-    const getUserData = async () => {
-      if (!currentUser) return;
-      try {
-        const docRef = doc(db, 'users', currentUser.uid);
-        const docSnap = await getDoc(docRef);
-        if (docSnap.exists()) {
-          setUserData(docSnap.data());
-          setName(docSnap.data().fullName || '');
-        }
-      } catch (err) {
-        console.error('Error fetching user data:', err.message);
-      }
-    };
-    getUserData();
-  }, [currentUser]);
-
-  const handleUpdate = async (e) => {
-    e.preventDefault();
+function AccountForm({ title, action, submit, children }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  async function run(event) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
     try {
-      if (name) {
-        await updateProfile(currentUser, { displayName: name });
-        await setDoc(doc(db, 'users', currentUser.uid), { fullName: name }, { merge: true });
-      }
-
-      if (newPassword) {
-        await updatePassword(currentUser, newPassword);
-      }
-
-      setSettingsMessage('Settings updated successfully!');
-    } catch (err) {
-      setSettingsMessage('Error: ' + err.message);
+      setMessage(await submit());
+      setFailed(false);
+    } catch (e) {
+      setFailed(true);
+      setMessage(
+        e.code === "auth/invalid-credential" || e.code === "auth/wrong-password"
+          ? "Check your current password."
+          : e.code === "auth/weak-password"
+            ? "Choose a stronger password."
+            : "Couldn’t save. Check your connection and permissions, then try again.",
+      );
+    } finally {
+      setBusy(false);
     }
-  };
-
-  const handleFeedback = async (e) => {
-    e.preventDefault();
-    try {
-      await addDoc(collection(db, 'feedback'), {
-        uid: currentUser.uid,
-        message: feedback,
-        timestamp: serverTimestamp()
-      });
-      setFeedback('');
-      setFeedbackStatus('Feedback submitted successfully!');
-    } catch (err) {
-      setFeedbackStatus('Error: ' + err.message);
-    }
-  };
-
-  const handleLogout = async () => {
-    await signOut(auth);
-    navigate('/auth');
-  };
-
+  }
   return (
-    <div className="account-page">
-      <h2>Account</h2>
-      <div className="tabs">
-        <button
-          className={activeTab === 'settings' ? 'active' : ''}
-          onClick={() => setActiveTab('settings')}
-        >
-          Settings
-        </button>
-        <button
-          className={activeTab === 'feedback' ? 'active' : ''}
-          onClick={() => setActiveTab('feedback')}
-        >
-          Feedback
-        </button>
-        <button onClick={handleLogout}>Logout</button>
-      </div>
-
-      {activeTab === 'settings' && (
-        <div className="tab-content">
-          <form onSubmit={handleUpdate}>
-            <label>Full Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Your full name"
-            />
-
-            <label>New Password</label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={e => setNewPassword(e.target.value)}
-              placeholder="Enter new password"
-            />
-
-            <button type="submit">Update Settings</button>
-            {settingsMessage && <p className="message">{settingsMessage}</p>}
-          </form>
-        </div>
-      )}
-
-      {activeTab === 'feedback' && (
-        <div className="tab-content">
-          <form onSubmit={handleFeedback}>
-            <label>Feedback</label>
-            <textarea
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-              placeholder="Your feedback..."
-              required
-            ></textarea>
-            <button type="submit">Send Feedback</button>
-            {feedbackStatus && <p className="message">{feedbackStatus}</p>}
-          </form>
-        </div>
-      )}
-    </div>
+    <section className="card account-form">
+      <h2>{title}</h2>
+      <form onSubmit={run} onChange={() => setMessage("")}>
+        <fieldset disabled={busy} className="stack">
+          {children}
+          {message && (
+            <p role="status" className={failed ? "form-error" : "positive"}>
+              {message}
+            </p>
+          )}
+          <button type="submit" className="button primary">
+            {busy ? "Saving…" : action}
+          </button>
+        </fieldset>
+      </form>
+    </section>
   );
 }
 
-export default Account;
+export default function Account() {
+  const { currentUser: user } = useAuth();
+  const { state } = useLocation();
+  const [name, setName] = useState(user.displayName || "");
+  const [warning, setWarning] = useState(
+    state?.incomplete
+      ? "Your account was created. Save your name again to finish your profile."
+      : "",
+  );
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (edited) return;
+    let live = true;
+    loadName(db, user.uid)
+      .then((value) => {
+        if (live && value) setName(value);
+      })
+      .catch(() => {
+        if (live)
+          setWarning(
+            "We couldn’t read your stored name. Check your connection and profile access.",
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [user.uid, edited]);
+  async function profile() {
+    await saveName(db, user.uid, name);
+    try {
+      await updateProfile(user, { displayName: name.trim() });
+    } catch {
+      return "Name stored in your profile. The sign-in display name couldn’t be updated.";
+    }
+    setWarning("");
+    setName(name.trim());
+    return "Profile saved.";
+  }
+  async function changePassword() {
+    await reauthenticateWithCredential(
+      user,
+      EmailAuthProvider.credential(user.email, current),
+    );
+    await updatePassword(user, password);
+    setCurrent("");
+    setPassword("");
+    return "Password updated.";
+  }
+  async function sendFeedback() {
+    await saveFeedback(db, user.uid, feedback);
+    setFeedback("");
+    return "Feedback submitted.";
+  }
+  async function logout() {
+    try {
+      await signOut(auth);
+    } catch {
+      setWarning("Couldn’t sign out. Please try again.");
+    }
+  }
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Account</h1>
+          <p className="scope email">{user.email}</p>
+        </div>
+        <button className="button subtle" onClick={logout}>
+          <LogOut size={16} />
+          Sign out
+        </button>
+      </div>
+      {warning && (
+        <p className="notice" role="status">
+          {warning}
+        </p>
+      )}
+      <div className="account-grid">
+        <AccountForm title="Profile" action="Save profile" submit={profile}>
+          <label>
+            Full name
+            <input
+              autoComplete="name"
+              required
+              pattern={".*\\S.*"}
+              title="Enter a name"
+              maxLength={80}
+              value={name}
+              onChange={(event) => {
+                setEdited(true);
+                setName(event.target.value);
+              }}
+            />
+          </label>
+          <p className="muted">
+            Your trades and alerts belong to this account.{" "}
+            <Link to="/privacy">Review data storage</Link>.
+          </p>
+        </AccountForm>
+        <AccountForm
+          title="Change password"
+          action="Update password"
+          submit={changePassword}
+        >
+          <label>
+            Current password
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+            />
+          </label>
+          <label>
+            New password
+            <input
+              type="password"
+              required
+              autoComplete="new-password"
+              minLength={8}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+        </AccountForm>
+        <AccountForm
+          title="Feedback"
+          action="Send feedback"
+          submit={sendFeedback}
+        >
+          <label>
+            Message
+            <textarea
+              required
+              maxLength={1000}
+              rows={4}
+              value={feedback}
+              onChange={(event) => setFeedback(event.target.value)}
+            />
+          </label>
+          <p className="muted">
+            Sent with your account ID. Leave out passwords and financial
+            details.
+          </p>
+        </AccountForm>
+      </div>
+    </>
+  );
+}

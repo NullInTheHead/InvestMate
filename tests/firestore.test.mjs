@@ -1,12 +1,12 @@
-const { test, before, beforeEach, after } = require("node:test");
-const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const {
+import { test, before, beforeEach, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
   assertFails,
   assertSucceeds,
   initializeTestEnvironment,
-} = require("@firebase/rules-unit-testing");
-const {
+} from "@firebase/rules-unit-testing";
+import {
   doc,
   getDoc,
   collection,
@@ -16,16 +16,17 @@ const {
   writeBatch,
   serverTimestamp,
   setLogLevel,
-} = require("firebase/firestore");
-const {
+} from "firebase/firestore";
+import {
   recordTrade,
   saveAlert,
   watchBook,
   saveName,
   saveFeedback,
   loadName,
-} = require("../src/domain/repository");
-const { summarize } = require("../src/domain/ledger");
+} from "../src/domain/repository.mjs";
+import ledger from "../src/domain/ledger.js";
+const { summarize } = ledger;
 
 let env, alice, bob, guest;
 const buy = { symbol: "BTC", side: "buy", units: 100000000, price: 100000 };

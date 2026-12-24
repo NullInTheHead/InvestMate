@@ -1,73 +1,209 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import '../styles/Market.css';
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeftRight, ArrowRight, ArrowLeft, RefreshCw } from "lucide-react";
+import { Workspace } from "../components/Layout";
+import { Coin, Change, priceLabel, quoteTime } from "../components/UI";
+import { useBook } from "../context/BookContext";
+import { SYMBOLS } from "../domain/ledger";
+import { fresh } from "../domain/quotes";
 
-function Market() {
-  const [coins, setCoins] = useState([]);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const observer = useRef();
+const marketPrice = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 8,
+});
 
-  const fetchCoins = async (pageNumber) => {
+function MarketBrowser() {
+  const [page, setPage] = useState(0);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+  async function load(next) {
+    active.current?.abort();
+    const controller = new AbortController();
+    active.current = controller;
+    const timer = setTimeout(() => controller.abort(), 7500);
+    setLoading(true);
+    setError("");
     try {
-      const res = await fetch(
-        `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=10&page=${pageNumber}&sparkline=false`
-      );
+      const res = await fetch("/api/quotes?page=" + next, {
+        signal: controller.signal,
+        credentials: "omit",
+      });
+      if (!res.ok) throw new Error();
       const data = await res.json();
-      if (data.length === 0) {
-        setHasMore(false);
-      } else {
-        setCoins((prev) => [...prev, ...data]);
-      }
-    } catch (err) {
-      console.error('Error fetching coins:', err);
+      if (!data.rows?.length || !data.rows.every((row) => fresh(row.asOf)))
+        throw new Error();
+      setRows(data.rows);
+      setPage(next);
+    } catch {
+      setError("Market listings unavailable. Try again later.");
+    } finally {
+      clearTimeout(timer);
+      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchCoins(page);
-  }, [page]);
-
-  const lastCoinRef = useCallback((node) => {
-    if (!hasMore) return;
-    if (observer.current) observer.current.disconnect();
-
-    observer.current = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) {
-        setPage((prevPage) => prevPage + 1);
-      }
-    });
-
-    if (node) observer.current.observe(node);
-  }, [hasMore]);
-
+  }
   return (
-    <section className="market-data">
-      <h2>Live Crypto Prices</h2>
-      <div className="crypto-grid">
-        {coins.map((coin, index) => {
-          if (index === coins.length - 1) {
-            return (
-              <div className="crypto-card" key={coin.id} ref={lastCoinRef}>
-                <img src={coin.image} alt={coin.name} />
-                <h3>{coin.name}</h3>
-                <p>${coin.current_price.toLocaleString()}</p>
-              </div>
-            );
-          }
-          return (
-            <div className="crypto-card" key={coin.id}>
-              <img src={coin.image} alt={coin.name} />
-              <h3>{coin.name}</h3>
-              <p>${coin.current_price.toLocaleString()}</p>
-            </div>
-          );
-        })}
+    <section className="card">
+      <div className="card-head">
+        <h2>Market explorer</h2>
+        {page > 0 && (
+          <button
+            className="text-btn"
+            onClick={() => load(page)}
+            disabled={loading}
+          >
+            <RefreshCw size={15} />
+            Refresh
+          </button>
+        )}
       </div>
-      {!hasMore && <p className="end-message">You’ve reached the end.</p>}
+      <p className="explain">
+        Browse up to 100 assets ranked by market cap on CoinGecko. These
+        read-only listings are separate from your portfolio prices.
+      </p>
+      {error && (
+        <p className="form-error padded" role="alert">
+          {error}
+        </p>
+      )}
+      {!page ? (
+        <div className="padded">
+          <button
+            className="button subtle"
+            disabled={loading}
+            onClick={() => load(1)}
+          >
+            {loading ? "Loading…" : "Load CoinGecko listings"}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="table-wrap">
+            <table className="market-table">
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th>USD price</th>
+                  <th>24h change</th>
+                  <th>Updated</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <th scope="row">
+                      {row.name}
+                      <small>{row.symbol}</small>
+                    </th>
+                    <td data-label="USD price">
+                      {marketPrice.format(row.price)}
+                    </td>
+                    <td data-label="24h change">
+                      <Change value={row.change} />
+                    </td>
+                    <td data-label="Updated">{quoteTime(row.asOf)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="pagination">
+            <button
+              className="button subtle"
+              disabled={page === 1 || loading}
+              onClick={() => load(page - 1)}
+            >
+              <ArrowLeft size={16} />
+              Prev
+            </button>
+            <span>{loading ? "Loading…" : "Page " + page + " of 10"}</span>
+            <button
+              className="button subtle"
+              disabled={page === 10 || loading || rows.length < 10}
+              onClick={() => load(page + 1)}
+            >
+              Next
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </>
+      )}
     </section>
   );
 }
 
-export default Market;
-
-
+export default function Market() {
+  const { quotes } = useBook();
+  const { snapshot } = quotes;
+  return (
+    <Workspace title="Market">
+      {({ trade }) => (
+        <>
+          <section className="card">
+            <div className="card-head">
+              <h2>Tracked assets</h2>
+              <button
+                onClick={quotes.refresh}
+                className="text-btn"
+                disabled={quotes.loading}
+              >
+                <RefreshCw size={16} />
+                Refresh prices
+              </button>
+            </div>
+            <p className="explain">
+              {snapshot?.sample
+                ? "Fictional USD prices for the demo."
+                : snapshot
+                  ? "CoinGecko snapshot · Oldest update " +
+                    quoteTime(snapshot.asOf) +
+                    "."
+                  : "Quotes are unavailable."}{" "}
+              Holdings and alert conditions use these same prices.
+            </p>
+            <div className="table-wrap">
+              <table className="tracker">
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th>USD price</th>
+                    <th>24h change</th>
+                    <th>Paper trade</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SYMBOLS.map((symbol) => (
+                    <tr key={symbol}>
+                      <th scope="row">
+                        <Coin symbol={symbol} />
+                      </th>
+                      <td data-label="USD price">
+                        <strong>{priceLabel(snapshot?.prices[symbol])}</strong>
+                      </td>
+                      <td data-label="24h change">
+                        <Change value={snapshot?.changes[symbol]} />
+                      </td>
+                      <td className="row-actions">
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => trade(symbol)}
+                          aria-label={"Record " + symbol + " trade"}
+                        >
+                          <ArrowLeftRight size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <MarketBrowser />
+        </>
+      )}
+    </Workspace>
+  );
+}

@@ -1,87 +1,161 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
-  signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
 } from "firebase/auth";
 import { auth, db } from "../firebase";
-import { doc, setDoc } from "firebase/firestore";
-import "../styles/AuthPage.css";
+import { saveName } from "../domain/repository.mjs";
+import { useAuth } from "../context/AuthContext";
 
-function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+const errors = {
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/email-already-in-use":
+    "An account already uses this address. Try signing in.",
+  "auth/weak-password": "Choose a stronger password.",
+  "auth/network-request-failed": "Check your connection and try again.",
+  "auth/too-many-requests":
+    "Too many attempts. Wait a moment before trying again.",
+};
+
+export default function AuthPage() {
+  const { currentUser, enabled } = useAuth();
+  const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState(""); 
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-
-  const handleAuth = async (e) => {
-    e.preventDefault();
-    try {
-      if (isLogin) {
-        await signInWithEmailAndPassword(auth, email, password);
-      } else {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-
-        await setDoc(doc(db, "users", user.uid), {
-          email,
-          fullName,
-          phone: "",
-          preferences: {
-            emailAlerts: true,
-            pushAlerts: false,
-            smsAlerts: false,
-            priceAlerts: true,
-            portfolioUpdates: true,
-            marketNews: false,
-          },
-        });
-      }
-      navigate("/account");
-    } catch (err) {
-      alert(err.message);
+  if (currentUser && !busy) return <Navigate replace to="/account" />;
+  async function submit(event) {
+    event.preventDefault();
+    if (signup && !name.trim()) {
+      setError("Enter your full name.");
+      return;
     }
-  };
-
+    setBusy(true);
+    setError("");
+    try {
+      if (signup) {
+        const { user } = await createUserWithEmailAndPassword(
+          auth,
+          email.trim(),
+          password,
+        );
+        const profile = await Promise.allSettled([
+          saveName(db, user.uid, name),
+          updateProfile(user, { displayName: name.trim() }),
+        ]);
+        const incomplete = profile.some(
+          (result) => result.status === "rejected",
+        );
+        navigate("/account", { replace: true, state: { incomplete } });
+      } else {
+        await signInWithEmailAndPassword(auth, email.trim(), password);
+        navigate("/portfolio", { replace: true });
+      }
+    } catch (e) {
+      setError(
+        errors[e.code] ||
+          (signup
+            ? "Sign-up unavailable. Check your details or try again later."
+            : "Couldn’t sign in. Check your email and password or try again later."),
+      );
+      setBusy(false);
+    }
+  }
   return (
-    <div className="auth-wrapper">
-      <div className="auth-box">
-        <h2>{isLogin ? "Log In to InvestMate" : "Create an InvestMate Account"}</h2>
-        <form onSubmit={handleAuth} className="auth-form">
-          {!isLogin && (
-            <input
-              type="text"
-              placeholder="Full Name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
-          )}
-          <input
-            type="email"
-            placeholder="Email Address"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <button type="submit">{isLogin ? "Log In" : "Sign Up"}</button>
-        </form>
-        <p className="auth-toggle-text" onClick={() => setIsLogin(!isLogin)}>
-          {isLogin ? "Don't have an account? Sign up" : "Already have an account? Log in"}
+    <div className="auth-page">
+      <section className="card auth-card">
+        <img src="/brand.svg" width="42" height="42" alt="" />
+        <h1>
+          {!enabled
+            ? "Demo mode"
+            : signup
+              ? "Create your account"
+              : "Welcome back"}
+        </h1>
+        <p className="muted">
+          {enabled
+            ? "Your account starts with a separate, empty paper portfolio. Demo trades stay in this browser."
+            : "This build has no account connection. You can still explore and edit the sample portfolio."}
         </p>
-      </div>
+        {enabled && (
+          <>
+            <form onSubmit={submit}>
+              <fieldset disabled={busy} className="stack">
+                {signup && (
+                  <label>
+                    Full name
+                    <input
+                      type="text"
+                      autoComplete="name"
+                      required
+                      maxLength={80}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </label>
+                )}
+                <label>
+                  Email address
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    autoComplete={signup ? "new-password" : "current-password"}
+                    minLength={signup ? 8 : undefined}
+                    required
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                </label>
+                {signup && (
+                  <span className="muted">Use at least 8 characters.</span>
+                )}
+                {error && (
+                  <p role="alert" className="form-error">
+                    {error}
+                  </p>
+                )}
+                <button type="submit" className="button primary">
+                  {busy
+                    ? "Please wait…"
+                    : signup
+                      ? "Create account"
+                      : "Sign in"}
+                </button>
+              </fieldset>
+            </form>
+            <button
+              className="text-btn"
+              disabled={busy}
+              onClick={() => {
+                setSignup(!signup);
+                setPassword("");
+                setError("");
+              }}
+            >
+              {signup
+                ? "Already registered? Sign in"
+                : "New to InvestMate? Create account"}
+            </button>
+          </>
+        )}
+        <Link className="muted" to="/">
+          Continue with the demo
+        </Link>
+      </section>
     </div>
   );
 }
-
-export default AuthPage;
-
-

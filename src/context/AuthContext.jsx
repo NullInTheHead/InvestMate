@@ -1,49 +1,29 @@
-import React, { useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged
-} from "firebase/auth";
 
-const AuthContext = React.createContext();
-
-export function useAuth() {
-  return useContext(AuthContext);
-}
+const AuthContext = createContext(null);
+export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  const signup = (email, password) =>
-    createUserWithEmailAndPassword(auth, email, password);
-
-  const login = (email, password) =>
-    signInWithEmailAndPassword(auth, email, password);
-
-  const logout = () => signOut(auth);
-
+  const [session, setSession] = useState(
+    auth ? null : { currentUser: null, enabled: false },
+  );
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, user => {
-      setCurrentUser(user);
-      setLoading(false);
-    });
-
-    return unsubscribe;
+    if (!auth) return;
+    return onAuthStateChanged(
+      auth,
+      (currentUser) => setSession({ currentUser, enabled: true }),
+      () => setSession({ currentUser: null, enabled: false }),
+    );
   }, []);
-
-  const value = {
-    currentUser,
-    login,
-    signup,
-    logout
-  };
-
+  if (!session)
+    return (
+      <p className="splash" role="status">
+        Opening InvestMate…
+      </p>
+    );
   return (
-    <AuthContext.Provider value={value}>
-      {!loading && children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={session}>{children}</AuthContext.Provider>
   );
 }
