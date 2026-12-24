@@ -1,70 +1,31 @@
-# Getting Started with Create React App
+# InvestMate
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A React prototype for exploring market prices and portfolio layouts. It combines account screens, public market data and example holdings in one interface.
 
-## Available Scripts
+[Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Routes](src/App.js) · [Market page](src/pages/Market.jsx) · [Account page](src/pages/Account.jsx)
 
-In the project directory, you can run:
+## Where the numbers come from
 
-### `npm start`
+| View | Data source | Behaviour |
+|---|---|---|
+| Markets | CoinGecko API | The [market table](src/pages/Market.jsx) requests paginated prices. Availability depends on the external service. |
+| Portfolio | Sample values | [Holdings](src/components/PortfolioSection.jsx) and the [Recharts allocation chart](src/components/VisualInsights.jsx) use separate example data. |
+| Transactions and alerts | React state | [Trades](src/pages/Transactions.jsx) and [alert entries](src/pages/AlertsPage.jsx) live in the current view. Refreshing can discard changes. |
+| Account | Firebase | [Authentication](src/context/AuthContext.jsx) and [Firestore integration](src/firebase.js) support the account screens. |
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+The app has no brokerage connection. The forms do not place orders or send background alerts, and the sample allocation does not reflect a user’s actual investments.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Local setup
 
-### `npm test`
+Use Node.js and npm. For a separate development instance, configure Firebase email/password sign-in and Firestore in a project you control. Provide the web app settings via `.env.local` using the `REACT_APP_FIREBASE_*` names read in [src/firebase.js](src/firebase.js). Browser configuration is public to anyone loading the app. Keep server credentials out of the frontend.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```sh
+npm ci
+npm start
+```
 
-### `npm run build`
+Open the local address printed by React Scripts. Run `npm run build` for a static production bundle. A simple check is to open the market view, add a transaction, then refresh and compare it with the fixed holdings.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Next engineering step
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Derive holdings and allocations from a single persisted transaction history. That would let a test reconcile the displayed quantities, cost basis and chart against the same records.
