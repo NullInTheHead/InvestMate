@@ -34,8 +34,14 @@ jobs:
           npm run format
           npm run lint
           npm test
-      - name: Install test browser
-        run: npx playwright install --with-deps chromium
+      - name: Use runner Chrome or install Chromium
+        run: |
+          if command -v google-chrome >/dev/null; then
+            google-chrome --version
+            echo "PLAYWRIGHT_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
       - name: Build and test the public desktop and phone demo
         run: |
           npm run build

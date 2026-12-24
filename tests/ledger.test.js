@@ -185,3 +185,39 @@ test("updating an alert replaces only the matching direction and asset", () => {
   assert.equal(changed.alerts.at(-1).target, 100);
   assert.deepEqual(changeAlert(changed, rule, true).alerts, [demo.alerts[1]]);
 });
+
+const { selectBackend } = require("../src/domain/backend.mjs");
+test("web config alone never enables a cloud connection", () => {
+  const web = {
+    REACT_APP_FIREBASE_PROJECT_ID: "demo-test",
+    REACT_APP_FIREBASE_AUTH_DOMAIN: "example.test",
+    REACT_APP_FIREBASE_API_KEY: "placeholder",
+    REACT_APP_FIREBASE_APP_ID: "demo-app",
+  };
+  const reviewed = { ...web, REACT_APP_FIRESTORE_RULES_PROJECT: "demo-test" };
+  const emulator = { ...reviewed, REACT_APP_USE_EMULATORS: "true" };
+  assert.equal(selectBackend(web, "example.test").enabled, false);
+  assert.equal(
+    selectBackend(
+      { ...reviewed, REACT_APP_FIREBASE_PROJECT_ID: "another-test" },
+      "example.test",
+    ).enabled,
+    false,
+  );
+  assert.equal(selectBackend(reviewed, "example.test").enabled, true);
+  assert.equal(
+    selectBackend({ ...reviewed, REACT_APP_DEMO_ONLY: "true" }, "example.test")
+      .enabled,
+    false,
+  );
+  assert.equal(selectBackend(emulator, "example.test").enabled, false);
+  assert.equal(
+    selectBackend(emulator, "127.0.0.1").settings.projectId,
+    "demo-investmate",
+  );
+  assert.equal(
+    selectBackend({ ...emulator, REACT_APP_DEMO_ONLY: "true" }, "localhost")
+      .settings,
+    null,
+  );
+});

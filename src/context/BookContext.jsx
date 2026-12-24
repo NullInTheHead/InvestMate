@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { db } from "../firebase";
 import { useAuth } from "./AuthContext";
 import useQuotes from "./useQuotes";
 import {
@@ -18,7 +17,6 @@ import {
   STORAGE_KEY,
 } from "../domain/demo.mjs";
 import { LedgerError, summarize, alertReached } from "../domain/ledger.mjs";
-import { recordTrade, saveAlert, watchBook } from "../domain/repository.mjs";
 
 const BookContext = createContext(null);
 export const useBook = () => useContext(BookContext);
@@ -43,9 +41,8 @@ function readLocal() {
 // The parent keys this provider by UID so a session switch discards all prior
 // records, draft values, price scenarios and success notices together.
 export function BookProvider({ children }) {
-  const { currentUser } = useAuth();
-  const uid = currentUser?.uid;
-  const demo = !uid;
+  const { records } = useAuth();
+  const demo = !records;
   const quotes = useQuotes(demo);
   const [state, setState] = useState(() => (demo ? readLocal() : {}));
   const { book, problem, volatile } = state;
@@ -77,21 +74,16 @@ export function BookProvider({ children }) {
         });
     };
     const timeout = setTimeout(fail, 12000);
-    const stop = watchBook(
-      db,
-      uid,
-      (next) => {
-        clearTimeout(timeout);
-        if (live) setState({ book: next });
-      },
-      fail,
-    );
+    const stop = records.watch((next) => {
+      clearTimeout(timeout);
+      if (live) setState({ book: next });
+    }, fail);
     return () => {
       live = false;
       clearTimeout(timeout);
       stop();
     };
-  }, [demo, uid, reload]);
+  }, [demo, records, reload]);
 
   async function mutateLocal(transform, reset = false) {
     const apply = () => {
@@ -114,13 +106,13 @@ export function BookProvider({ children }) {
       await mutateLocal((current) =>
         appendDemo(current, trade, crypto.randomUUID(), Date.now()),
       );
-    } else await recordTrade(db, uid, trade);
+    } else await records.trade(trade);
     notify("Paper trade recorded.");
   }
   async function updateAlert(alert, remove = false) {
     if (demo)
       await mutateLocal((current) => changeAlert(current, alert, remove));
-    else await saveAlert(db, uid, alert, remove);
+    else await records.alert(alert, remove);
     notify(remove ? "Alert removed." : "Price alert saved.");
   }
   async function restore() {

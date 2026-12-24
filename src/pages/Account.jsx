@@ -1,16 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  EmailAuthProvider,
-  reauthenticateWithCredential,
-  signOut,
-  updatePassword,
-  updateProfile,
-} from "firebase/auth";
 import { LogOut } from "lucide-react";
-import { auth, db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
-import { loadName, saveName, saveFeedback } from "../domain/repository.mjs";
 
 function AccountForm({ title, action, submit, children }) {
   const [busy, setBusy] = useState(false);
@@ -57,7 +48,7 @@ function AccountForm({ title, action, submit, children }) {
 }
 
 export default function Account() {
-  const { currentUser: user } = useAuth();
+  const { currentUser: user, account, records } = useAuth();
   const { state } = useLocation();
   const [name, setName] = useState(user.displayName || "");
   const [warning, setWarning] = useState(
@@ -72,7 +63,8 @@ export default function Account() {
   useEffect(() => {
     if (edited) return;
     let live = true;
-    loadName(db, user.uid)
+    records
+      .loadName()
       .then((value) => {
         if (live && value) setName(value);
       })
@@ -85,11 +77,11 @@ export default function Account() {
     return () => {
       live = false;
     };
-  }, [user.uid, edited]);
+  }, [records, edited]);
   async function profile() {
-    await saveName(db, user.uid, name);
+    await records.saveName(name);
     try {
-      await updateProfile(user, { displayName: name.trim() });
+      await account.rename(user, name);
     } catch {
       return "Name stored in your profile. The sign-in display name couldn’t be updated.";
     }
@@ -98,23 +90,19 @@ export default function Account() {
     return "Profile saved.";
   }
   async function changePassword() {
-    await reauthenticateWithCredential(
-      user,
-      EmailAuthProvider.credential(user.email, current),
-    );
-    await updatePassword(user, password);
+    await account.changePassword(user, current, password);
     setCurrent("");
     setPassword("");
     return "Password updated.";
   }
   async function sendFeedback() {
-    await saveFeedback(db, user.uid, feedback);
+    await records.feedback(feedback);
     setFeedback("");
     return "Feedback submitted.";
   }
   async function logout() {
     try {
-      await signOut(auth);
+      await account.logout();
     } catch {
       setWarning("Couldn’t sign out. Please try again.");
     }

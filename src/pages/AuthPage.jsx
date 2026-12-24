@@ -1,12 +1,5 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  updateProfile,
-} from "firebase/auth";
-import { auth, db } from "../firebase";
-import { saveName } from "../domain/repository.mjs";
 import { useAuth } from "../context/AuthContext";
 
 const errors = {
@@ -20,7 +13,7 @@ const errors = {
 };
 
 export default function AuthPage() {
-  const { currentUser, enabled } = useAuth();
+  const { currentUser, enabled, account, register, unavailable } = useAuth();
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,21 +32,10 @@ export default function AuthPage() {
     setError("");
     try {
       if (signup) {
-        const { user } = await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password,
-        );
-        const profile = await Promise.allSettled([
-          saveName(db, user.uid, name),
-          updateProfile(user, { displayName: name.trim() }),
-        ]);
-        const incomplete = profile.some(
-          (result) => result.status === "rejected",
-        );
+        const incomplete = await register(email.trim(), password, name);
         navigate("/account", { replace: true, state: { incomplete } });
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
+        await account.login(email.trim(), password);
         navigate("/portfolio", { replace: true });
       }
     } catch (e) {
@@ -80,7 +62,9 @@ export default function AuthPage() {
         <p className="muted">
           {enabled
             ? "Your account starts with a separate, empty paper portfolio. Demo trades stay in this browser."
-            : "This build has no account connection. You can still explore and edit the sample portfolio."}
+            : unavailable
+              ? "Account services could not load. Refresh or open the demo."
+              : "Cloud sync is disabled in this build. Explore the sample portfolio without sharing account details."}
         </p>
         {enabled && (
           <>
