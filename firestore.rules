@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function asset(symbol) {
+      return symbol in ['BTC', 'ETH', 'SOL', 'XRP', 'LINK', 'ADA', 'AVAX', 'LTC'];
+    }
+
+    function price(ticks) {
+      return ticks is int && ticks > 0 && ticks <= 10000000000;
+    }
+
+    function validName(data) {
+      return data.fullName is string && data.fullName.size() <= 80
+        && data.fullName.matches('.*[^\\s].*');
+    }
+
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.keys().hasOnly(['fullName'])
+        && validName(request.resource.data);
+      // Old profiles may include preferences and email. Preserve those fields.
+      allow update: if owner(uid) && validName(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName']);
+
+      function positionPath(symbol) {
+        return /databases/$(database)/documents/users/$(uid)/positions/$(symbol);
+      }
+      function tradePath(tradeId) {
+        return /databases/$(database)/documents/users/$(uid)/trades/$(tradeId);
+      }
+
+      function validTrade(t) {
+        return t.keys().hasOnly(['symbol','units','price','side','sequence','createdAt'])
+          && asset(t.symbol) && t.side in ['buy','sell']
+          && t.units is int && t.units > 0 && t.units <= 1000000000000
+          && price(t.price)
+          // At least one cent. Coerce before multiplying to avoid int64 overflow.
+          && 1.0 * t.units * t.price >= 10000000000
+          && t.createdAt == request.time && t.sequence is int;
+      }
+
+      // One immutable trade and its balance advance together. Neither half of
+      // the write can commit alone, even from a client bypassing the UI.
+      match /trades/{tradeId} {
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validTrade(request.resource.data)
+          && getAfter(positionPath(request.resource.data.symbol)).data.lastTrade == tradeId;
+      }
+
+      match /positions/{symbol} {
+        function agrees(p, t, beforeUnits, beforeSequence) {
+          return t.symbol == symbol && t.sequence == p.sequence
+            && p.sequence == beforeSequence + 1
+            && p.units == beforeUnits + (t.side == 'buy' ? t.units : -t.units);
+        }
+
+        function next(p, beforeUnits, beforeSequence) {
+          return asset(symbol) && p.keys().hasOnly(['units','sequence','lastTrade'])
+            && p.sequence is int && p.sequence <= 250
+            && p.units is int && p.units >= 0 && p.units <= 1000000000000
+            && p.lastTrade is string && p.lastTrade.matches('[a-zA-Z0-9]{20}')
+            && !exists(tradePath(p.lastTrade))
+            && agrees(p, getAfter(tradePath(p.lastTrade)).data, beforeUnits, beforeSequence);
+        }
+        allow get: if owner(uid);
+        allow create: if owner(uid) && next(request.resource.data, 0, 0);
+        allow update: if owner(uid) && next(request.resource.data, resource.data.units, resource.data.sequence);
+      }
+
+      match /alerts/{key} {
+        function validAlert(a) {
+          return a.keys().hasOnly(['symbol','direction','target'])
+            && asset(a.symbol) && a.direction in ['above','below']
+            && price(a.target) && key == a.symbol + '-' + a.direction;
+        }
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && validAlert(request.resource.data);
+      }
+    }
+
+    match /feedback/{id} {
+      allow create: if owner(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid','message','timestamp'])
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 1000;
+    }
+  }
+}
+
