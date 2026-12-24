@@ -3,7 +3,9 @@ import { ASSETS } from "../domain/ledger.mjs";
 import { money } from "./UI";
 
 export default function Allocation({ portfolio }) {
-  const [selected, select] = useState("");
+  const [hovered, select] = useState("");
+  const [pinned, pin] = useState("");
+  const selected = hovered || pinned;
   const { holdings, value } = portfolio;
   const rows = holdings.map((row) => ({
     ...row,
@@ -63,8 +65,9 @@ export default function Allocation({ portfolio }) {
                   onMouseLeave={() => select("")}
                   onFocus={() => select(symbol)}
                   onBlur={() => select("")}
-                  aria-label={
-                    symbol + ", " + share.toFixed(1) + "%, " + money(amount)
+                  aria-pressed={pinned === symbol}
+                  onClick={() =>
+                    pin((current) => (current === symbol ? "" : symbol))
                   }
                 >
                   <span
@@ -73,6 +76,7 @@ export default function Allocation({ portfolio }) {
                   />
                   <span>{symbol}</span>
                   <strong>{share.toFixed(1)}%</strong>
+                  <span className="sr-only">Current value {money(amount)}</span>
                 </button>
               </li>
             ))}

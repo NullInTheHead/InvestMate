@@ -1,16 +1,6 @@
-const { ASSETS } = require("../src/domain/ledger.mjs");
-const {
-  normalizeQuotes,
-  normalizeMarket,
-} = require("../src/domain/quotes.mjs");
-
 const BASE = "https://api.coingecko.com/api/v3/";
 const TTL = 60_000;
 const MAX_BYTES = 128 * 1024;
-const ids = Object.values(ASSETS)
-  .map((asset) => asset.id)
-  .join(",");
-
 async function readBody(response) {
   if (
     !response.ok ||
@@ -29,6 +19,16 @@ async function readBody(response) {
 }
 
 async function requestMarket(page) {
+  // Serverless runtimes can disable synchronous require() of ES modules.
+  // Keep startup independent of them and load the shared code with import().
+  const [{ ASSETS }, { normalizeQuotes, normalizeMarket }] = await Promise.all([
+    import("../src/domain/ledger.mjs"),
+    import("../src/domain/quotes.mjs"),
+  ]);
+  const ids = Object.values(ASSETS)
+    .map((asset) => asset.id)
+    .join(",");
+
   // Only an allowlisted page number is forwarded. Never forward client headers.
   const path = page ? "coins/markets" : "simple/price";
   const params = new URLSearchParams(

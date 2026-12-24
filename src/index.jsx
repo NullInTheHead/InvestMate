@@ -14,7 +14,7 @@ createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       {emulator && (
-        <div className="emulator">
+        <div className="emulator" role="status">
           Local Firebase emulators · Use test credentials only
         </div>
       )}

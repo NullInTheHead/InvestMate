@@ -18,7 +18,7 @@ Signing in opens a separate journal. There is no import from the demo. Signing o
 npm run dev
 ```
 
-Use the address printed by Vite. The development server binds to loopback. It forwards the single quote path to the same CommonJS function that runs on Vercel. The client and function import shared ES modules. Keep Node current to support loading the synchronous ES modules from CommonJS.
+Use the address printed by Vite. The development server binds to loopback. It forwards the single quote path to the same CommonJS function that runs on Vercel. The function validates the query before dynamically importing shared ES modules.
 
 For a production-style check, stop the development server with Ctrl+C.
 
@@ -67,8 +67,8 @@ npm run test:firebase
 If Chrome is already installed, skip the browser download and export `PLAYWRIGHT_CHANNEL=chrome` before running the browser checks. Keep any cloud opt-in unset for these tests. On Linux, a fresh installation may require Playwright's `--with-deps` option.
 
 - [Ledger tests](../tests/ledger.test.js) cover parsing, cents, partial exits, conservation, invalid journals, demo storage and cloud gating.
-- [Endpoint tests](../tests/quotes.test.js) stub upstream responses to cover malformed data, cache sharing, invalid methods, unexpected parameters and outages.
-- [Browser checks](../tests/browser/app.spec.js) test the production build, including narrow viewports, CSV downloads, route reloads, price scenarios and an unavailable provider. The public account check is only applicable without emulators.
+- [Endpoint tests](../tests/quotes.test.js) stub upstream responses to cover malformed data, cache sharing, invalid methods, unexpected parameters and outages. A [runtime check](../tests/function.test.js) verifies cold startup with synchronous loading of ES modules disabled.
+- [Browser checks](../tests/browser/app.spec.js) test the production build, including narrow viewports, CSV downloads, route reloads, price scenarios and an unavailable provider. The public account check is only applicable without emulators. [Automated accessibility checks](../tests/browser/accessibility.spec.js) inspect the dashboard, trade dialog and sign-in page with axe. A clean scan cannot guarantee full accessibility.
 - `npm run build:emulator` writes a separate client to `build-emulator/`. `npm run test:firebase` starts the isolated services, runs [the rules suite](../tests/firestore.test.mjs) and repeats the browser checks against this client. The authenticated journey runs only here. `npm run emulators` runs the rules suite alone.
 
 ## Firestore data contract

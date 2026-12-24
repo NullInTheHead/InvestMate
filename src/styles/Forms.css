@@ -101,7 +101,7 @@ select:focus {
   padding: 9px;
   font-size: 0.93rem;
   font-weight: 720;
-  color: var(--muted);
+  color: #485d56;
 }
 .segments [aria-pressed="true"] {
   background: white;

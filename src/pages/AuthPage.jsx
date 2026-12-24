@@ -49,7 +49,7 @@ export default function AuthPage() {
     }
   }
   return (
-    <div className="auth-page">
+    <main className="auth-page">
       <section className="card auth-card">
         <img src="/brand.svg" width="42" height="42" alt="" />
         <h1>
@@ -140,6 +140,6 @@ export default function AuthPage() {
           Continue with the demo
         </Link>
       </section>
-    </div>
+    </main>
   );
 }

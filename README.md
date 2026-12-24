@@ -2,7 +2,7 @@
 
 A paper portfolio for exploring how a trade changes the value, cost and allocation of crypto holdings. Start with five fictional entries or use a separate Firebase account in a configured environment. The app never connects to a broker or wallet.
 
-[Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Accounting examples](docs/ledger.md) · [Development and deployment](docs/operations.md) · [Test workflow](.github/workflows/verify.yml)
+[Open the demo](https://invest-mate-five.vercel.app/) · [Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Accounting examples](docs/ledger.md) · [Development and deployment](docs/operations.md) · [Test workflow](.github/workflows/verify.yml)
 
 ![InvestMate demo with a holdings balance, asset allocation and per-asset returns](docs/portfolio.png)
 

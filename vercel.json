@@ -62,5 +62,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/quotes.js": {
+      "includeFiles": "src/domain/{ledger,quotes}.mjs"
+    }
+  }
 }
