@@ -5,7 +5,7 @@ import {
   nextPosition,
   valueCents,
   decimal,
-} from "../domain/ledger";
+} from "../domain/ledger.mjs";
 import { useBook } from "../context/BookContext";
 import {
   AssetSelect,

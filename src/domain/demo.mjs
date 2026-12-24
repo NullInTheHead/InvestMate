@@ -1,11 +1,11 @@
-const {
+import {
   parsePrice,
   parseUnits,
   nextPosition,
   summarize,
   alertKey,
   LedgerError,
-} = require("./ledger");
+} from "./ledger.mjs";
 
 const STORAGE_KEY = "investmate.demo.v1";
 
@@ -72,10 +72,4 @@ function changeAlert(book, alert, remove = false) {
   return { ...book, alerts: remove ? alerts : [...alerts, alert] };
 }
 
-module.exports = {
-  STORAGE_KEY,
-  starterBook,
-  readDemo,
-  appendDemo,
-  changeAlert,
-};
+export { STORAGE_KEY, starterBook, readDemo, appendDemo, changeAlert };

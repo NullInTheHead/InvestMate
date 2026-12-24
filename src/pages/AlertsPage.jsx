@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { BellRing, Pencil, Trash2 } from "lucide-react";
 import { useBook } from "../context/BookContext";
-import { alertReached, alertKey, parsePrice, decimal } from "../domain/ledger";
+import {
+  alertReached,
+  alertKey,
+  parsePrice,
+  decimal,
+} from "../domain/ledger.mjs";
 import { Workspace } from "../components/Layout";
 import {
   AssetSelect,

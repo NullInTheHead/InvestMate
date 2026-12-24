@@ -1,4 +1,4 @@
-const { ASSETS, SYMBOLS, parsePrice, validPrice } = require("./ledger");
+import { ASSETS, SYMBOLS, parsePrice, validPrice } from "./ledger.mjs";
 
 const QUOTE_LIFETIME_MS = 15 * 60 * 1000;
 const SAMPLE_QUOTES = {
@@ -110,7 +110,7 @@ function normalizeMarket(body, now = Date.now()) {
     return { id, symbol: symbol.toUpperCase(), name, price, change, asOf };
   });
 }
-module.exports = {
+export {
   QUOTE_LIFETIME_MS,
   SAMPLE_QUOTES,
   fresh,

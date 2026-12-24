@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { SAMPLE_QUOTES, checkQuotes, fresh } from "../domain/quotes";
+import { SAMPLE_QUOTES, checkQuotes, fresh } from "../domain/quotes.mjs";
 
 export default function useQuotes(demo) {
   const [snapshot, setSnapshot] = useState(demo ? SAMPLE_QUOTES : null);

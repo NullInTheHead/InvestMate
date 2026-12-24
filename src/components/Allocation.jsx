@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ASSETS } from "../domain/ledger";
+import { ASSETS } from "../domain/ledger.mjs";
 import { money } from "./UI";
 
 export default function Allocation({ portfolio }) {

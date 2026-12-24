@@ -13,7 +13,7 @@ const {
   MAX_UNITS,
   MAX_PRICE,
   MAX_TRADES,
-} = require("../src/domain/ledger");
+} = require("../src/domain/ledger.mjs");
 
 function trade(sequence, side, amount, price, symbol = "BTC") {
   return {
@@ -153,7 +153,7 @@ test("alerts include equality and are unknown when a price is unavailable", () =
   );
 });
 
-const { readDemo, appendDemo, changeAlert } = require("../src/domain/demo");
+const { readDemo, appendDemo, changeAlert } = require("../src/domain/demo.mjs");
 test("demo survives JSON round-trips and does not mutate a fresh sample", () => {
   const demo = readDemo(null);
   const copy = appendDemo(

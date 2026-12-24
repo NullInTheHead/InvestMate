@@ -16,8 +16,8 @@ import {
   readDemo,
   starterBook,
   STORAGE_KEY,
-} from "../domain/demo";
-import { LedgerError, summarize, alertReached } from "../domain/ledger";
+} from "../domain/demo.mjs";
+import { LedgerError, summarize, alertReached } from "../domain/ledger.mjs";
 import { recordTrade, saveAlert, watchBook } from "../domain/repository.mjs";
 
 const BookContext = createContext(null);

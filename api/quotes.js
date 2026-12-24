@@ -1,5 +1,8 @@
-const { ASSETS } = require("../src/domain/ledger");
-const { normalizeQuotes, normalizeMarket } = require("../src/domain/quotes");
+const { ASSETS } = require("../src/domain/ledger.mjs");
+const {
+  normalizeQuotes,
+  normalizeMarket,
+} = require("../src/domain/quotes.mjs");
 
 const BASE = "https://api.coingecko.com/api/v3/";
 const TTL = 60_000;

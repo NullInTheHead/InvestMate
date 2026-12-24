@@ -166,7 +166,7 @@ function alertReached(alert, prices) {
     : quote <= alert.target;
 }
 
-module.exports = {
+export {
   ASSETS,
   SYMBOLS,
   MAX_PRICE,

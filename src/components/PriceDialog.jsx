@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { parsePrice, decimal } from "../domain/ledger";
+import { parsePrice, decimal } from "../domain/ledger.mjs";
 import { useBook } from "../context/BookContext";
 import { AssetSelect, Dialog, quoteTime, problem } from "./UI";
 

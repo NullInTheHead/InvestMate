@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { randomUUID } = require("node:crypto");
-const { SAMPLE_QUOTES } = require("../../src/domain/quotes");
+const { SAMPLE_QUOTES } = require("../../src/domain/quotes.mjs");
 const emulated = process.env.REACT_APP_USE_EMULATORS === "true";
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const link = (page, name) => page.getByRole("link", { name });
@@ -166,7 +166,7 @@ test("every page reloads via the SPA and fits narrow devices", async ({
       await page.goto(path);
       await expect(page.locator("h1")).toBeVisible();
       expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
+        await page.locator("html").evaluate((root) => root.scrollWidth),
         path,
       ).toBeLessThanOrEqual(width);
     }

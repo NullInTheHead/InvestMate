@@ -3,8 +3,8 @@ import { ArrowLeftRight, ArrowRight, ArrowLeft, RefreshCw } from "lucide-react";
 import { Workspace } from "../components/Layout";
 import { Coin, Change, priceLabel, quoteTime } from "../components/UI";
 import { useBook } from "../context/BookContext";
-import { SYMBOLS } from "../domain/ledger";
-import { fresh } from "../domain/quotes";
+import { SYMBOLS } from "../domain/ledger.mjs";
+import { fresh } from "../domain/quotes.mjs";
 
 const marketPrice = new Intl.NumberFormat("en-US", {
   style: "currency",

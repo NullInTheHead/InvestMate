@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import { useBook } from "../context/BookContext";
-import { SYMBOLS, valueCents, decimal } from "../domain/ledger";
+import { SYMBOLS, valueCents, decimal } from "../domain/ledger.mjs";
 import { Workspace } from "../components/Layout";
 import {
   Coin,

@@ -11,8 +11,13 @@ import {
   query,
   limit,
 } from "firebase/firestore";
-import ledger from "./ledger.js";
-const { nextPosition, alertKey, summarize, SYMBOLS, MAX_TRADES } = ledger;
+import {
+  nextPosition,
+  alertKey,
+  summarize,
+  SYMBOLS,
+  MAX_TRADES,
+} from "./ledger.mjs";
 
 function recordTrade(db, uid, trade) {
   const entry = doc(collection(db, "users", uid, "trades"));

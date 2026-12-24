@@ -1,14 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ASSETS, summarize, alertReached } = require("../src/domain/ledger");
-const { starterBook } = require("../src/domain/demo");
+const { ASSETS, summarize, alertReached } = require("../src/domain/ledger.mjs");
+const { starterBook } = require("../src/domain/demo.mjs");
 const {
   normalizeQuotes,
   normalizeMarket,
   checkQuotes,
   SAMPLE_QUOTES,
   QUOTE_LIFETIME_MS,
-} = require("../src/domain/quotes");
+} = require("../src/domain/quotes.mjs");
 
 const now = Date.parse("2026-01-01T00:00:00Z");
 function quotes(stamp = now) {

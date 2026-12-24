@@ -7,7 +7,7 @@ import {
   FlaskConical,
   CloudOff,
 } from "lucide-react";
-import { ASSETS, SYMBOLS, LedgerError, decimal } from "../domain/ledger";
+import { ASSETS, SYMBOLS, LedgerError, decimal } from "../domain/ledger.mjs";
 import { useBook } from "../context/BookContext";
 
 const currency = new Intl.NumberFormat("en-US", {

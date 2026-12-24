@@ -25,8 +25,7 @@ import {
   saveFeedback,
   loadName,
 } from "../src/domain/repository.mjs";
-import ledger from "../src/domain/ledger.js";
-const { summarize } = ledger;
+import { summarize } from "../src/domain/ledger.mjs";
 
 let env, alice, bob, guest;
 const buy = { symbol: "BTC", side: "buy", units: 100000000, price: 100000 };
