@@ -1,31 +1,51 @@
 # InvestMate
 
-A React prototype for exploring market prices and portfolio layouts. It combines account screens, public market data and example holdings in one interface.
+A paper portfolio for exploring how a trade changes the value, cost and allocation of crypto holdings. Start with five fictional entries or use a separate Firebase account in a configured environment. The app never connects to a broker or wallet.
 
-[Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Routes](src/App.js) · [Market page](src/pages/Market.jsx) · [Account page](src/pages/Account.jsx)
+[Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Accounting examples](docs/ledger.md) · [Development and deployment](docs/operations.md) · [Test workflow](.github/workflows/verify.yml)
 
-## Where the numbers come from
+![InvestMate demo with a holdings balance, asset allocation and per-asset returns](docs/portfolio.png)
 
-| View | Data source | Behaviour |
-|---|---|---|
-| Markets | CoinGecko API | The [market table](src/pages/Market.jsx) requests paginated prices. Availability depends on the external service. |
-| Portfolio | Sample values | [Holdings](src/components/PortfolioSection.jsx) and the [Recharts allocation chart](src/components/VisualInsights.jsx) use separate example data. |
-| Transactions and alerts | React state | [Trades](src/pages/Transactions.jsx) and [alert entries](src/pages/AlertsPage.jsx) live in the current view. Refreshing can discard changes. |
-| Account | Firebase | [Authentication](src/context/AuthContext.jsx) and [Firestore integration](src/firebase.js) support the account screens. |
+## Try the demo
 
-The app has no brokerage connection. The forms do not place orders or send background alerts, and the sample allocation does not reflect a user’s actual investments.
-
-## Local setup
-
-Use Node.js and npm. For a separate development instance, configure Firebase email/password sign-in and Firestore in a project you control. Provide the web app settings via `.env.local` using the `REACT_APP_FIREBASE_*` names read in [src/firebase.js](src/firebase.js). Browser configuration is public to anyone loading the app. Keep server credentials out of the frontend.
+Use Node.js 24 and npm. The public demo needs no account, API key or paid service.
 
 ```sh
 npm ci
-npm start
+npm run dev
 ```
 
-Open the local address printed by React Scripts. Run `npm run build` for a static production bundle. A simple check is to open the market view, add a transaction, then refresh and compare it with the fixed holdings.
+Open the local address printed by Vite. The starting portfolio uses fictional prices and holds **$13,506.75** of assets. Trades and alert settings stay in this browser profile while site storage is available.
 
-## Next engineering step
+1. Choose **Add trade**. Buy 0.1 ETH at $2,000 per unit. Holdings value becomes $13,781.40 at the sample price. Cost basis rises by $200.
+2. Open **Transactions**, reload, filter to ETH and export the matching trades as CSV. The ledger is append-only.
+3. Open **Alerts**. The sample SOL condition is met at $132.80. Choose **Sample prices**, set SOL to $140 and check the alert again. A price scenario lasts until reload, reset or refresh.
+4. Open **Market** to request current CoinGecko prices. The separate market explorer shows additional read-only listings. **Reset demo** restores the original trades, alerts and prices.
 
-Derive holdings and allocations from a single persisted transaction history. That would let a test reconcile the displayed quantities, cost basis and chart against the same records.
+## What runs where
+
+| Area           | Implementation                                                                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Portfolio      | [One ledger](src/domain/ledger.mjs) computes remaining cost, realized gains, open units and current value. The table and [allocation ring](src/components/Allocation.jsx) receive the same marked holdings.                                     |
+| Prices         | The [quote function](api/quotes.js) requests a fixed watchlist or one bounded market page. It validates responses, caches briefly and exposes neither individual portfolios nor arbitrary upstream URLs.                                        |
+| Alerts         | Each target is checked against the displayed price, including equality. Stale or missing account quotes pause the comparison. There is no background monitoring or messaging.                                                                   |
+| Accounts       | [Firebase Authentication](src/cloud/account.js) supports email sign-in, sign-up, profile changes and password updates with reauthentication. [Firestore](src/domain/repository.mjs) persists private trades, balances, thresholds and feedback. |
+| Access control | [Rules](firestore.rules) enforce ownership, immutable entries and atomic balance changes. [Emulator tests](tests/firestore.test.mjs) check denied writes and concurrent sales.                                                                  |
+
+**Cloud access defaults to off.** The demo works without a local environment file. A cloud build requires browser settings plus a separate project-specific opt-in after reviewing and applying the rules. The public demo does not load the Firebase client. Use [the local emulator walkthrough](docs/operations.md) to try accounts with fictional credentials.
+
+## Verify
+
+```sh
+npm run format
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+The preview serves the finished build and quote endpoint at [127.0.0.1:4381](http://127.0.0.1:4381). Stop it before running the [Playwright and Firebase tests](docs/operations.md#automated-checks). The integration suites use local services and controlled responses for price data.
+
+## Limits
+
+The journal tracks eight assets in USD, with up to 250 entries and 10,000 units held per asset. It uses weighted-average book cost and cent rounding. It omits fees, taxes, cash, transfers, exchange execution and tax-lot reporting. Quotes can be delayed or unavailable. This project is for paper tracking only.
