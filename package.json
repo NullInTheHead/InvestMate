@@ -3,26 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "firebase": "12.19.0",
+    "lucide-react": "0.548.0",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "react-router-dom": "7.18.8",
     "react-scripts": "5.0.1",
     "recharts": "^3.1.0",
-    "web-vitals": "^2.1.4",
-    "@fontsource-variable/manrope": "5.3.2",
-    "lucide-react": "0.548.0"
+    "web-vitals": "^2.1.4"
   },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "test:core": "node --test tests/ledger.test.js",
+    "test:core": "node --test tests/ledger.test.js tests/quotes.test.js",
     "test:rules": "node --test tests/firestore.test.js",
     "emulators": "firebase emulators:exec --project demo-investmate --only auth,firestore \"npm run test:rules\""
   },
