@@ -1,4 +1,4 @@
-import { emulator } from "./firebase";
+import { emulator, guestTour } from "./firebase";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -12,7 +12,7 @@ import "./styles/Responsive.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={guestTour ? "/demo" : "/"}>
       {emulator && (
         <div className="emulator" role="status">
           Local Firebase emulators · Use test credentials only

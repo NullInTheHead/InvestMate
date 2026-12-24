@@ -7,6 +7,7 @@ import Transactions from "./pages/Transactions";
 import Account from "./pages/Account";
 import AuthPage from "./pages/AuthPage";
 import Help from "./pages/Help";
+import { guestTour } from "./firebase";
 import { useAuth } from "./context/AuthContext";
 import { BookProvider } from "./context/BookContext";
 
@@ -14,7 +15,10 @@ export default function App() {
   const { currentUser } = useAuth();
   return (
     <Routes>
-      <Route path="/auth" element={<AuthPage />} />
+      <Route
+        path="/auth"
+        element={guestTour ? <Navigate replace to="/" /> : <AuthPage />}
+      />
       <Route
         element={
           <BookProvider key={currentUser?.uid || "visitor"}>

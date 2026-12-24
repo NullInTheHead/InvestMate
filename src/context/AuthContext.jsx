@@ -14,7 +14,7 @@ export function AuthProvider({ children }) {
     function unavailable() {
       if (live) setSession({ ...demo, unavailable: true });
     }
-    // A visitor on the public build does not download either Firebase module.
+    // The explicit tour and unconfigured builds bypass these imports altogether.
     Promise.all([import("../cloud/account"), import("../cloud/records")])
       .then(([account, records]) => {
         if (!live) return;
@@ -45,9 +45,12 @@ export function AuthProvider({ children }) {
   }, []);
   if (!session)
     return (
-      <p className="splash" role="status">
-        Opening InvestMate…
-      </p>
+      <main className="splash">
+        <p role="status">Opening InvestMate…</p>
+        <a href="/demo" className="text-btn">
+          Open the guest demo
+        </a>
+      </main>
     );
   return (
     <AuthContext.Provider value={session}>{children}</AuthContext.Provider>

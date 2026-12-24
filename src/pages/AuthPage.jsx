@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const errors = {
@@ -136,9 +136,9 @@ export default function AuthPage() {
             </button>
           </>
         )}
-        <Link className="muted" to="/">
+        <a className="muted" href="/demo">
           Continue with the demo
-        </Link>
+        </a>
       </section>
     </main>
   );

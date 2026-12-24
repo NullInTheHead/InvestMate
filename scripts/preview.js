@@ -1,4 +1,4 @@
-// Serve only files in a finished CRA build, the declared SPA routes and the
+// Serve only files in a finished Vite build, the declared SPA routes and the
 // read-only endpoint. This local test harness has no cloud admin privileges.
 const { createServer } = require("node:http");
 const { readdirSync, createReadStream } = require("node:fs");
@@ -30,7 +30,8 @@ const port = Number(process.env.PORT || 4381);
 createServer((req, res) => {
   const { pathname } = new URL(req.url, "http://127.0.0.1");
   if (pathname === "/api/quotes") return quotes(req, res);
-  const file = routes.has(pathname) ? "/index.html" : pathname;
+  const guestPath = pathname.startsWith("/demo/") && routes.has("/demo/:path*");
+  const file = routes.has(pathname) || guestPath ? "/index.html" : pathname;
   const type = types[extname(file)];
   if (!type || !files.has(file) || !["GET", "HEAD"].includes(req.method)) {
     res.writeHead(404);

@@ -2,7 +2,7 @@
 
 A paper portfolio for exploring how a trade changes the value, cost and allocation of crypto holdings. Start with five fictional entries or use a separate Firebase account in a configured environment. The app never connects to a broker or wallet.
 
-[Open the demo](https://invest-mate-five.vercel.app/) · [Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Accounting examples](docs/ledger.md) · [Development and deployment](docs/operations.md) · [Test workflow](.github/workflows/verify.yml)
+[Open the guest tour](https://invest-mate-five.vercel.app/demo) · [Workspace](https://invest-mate-five.vercel.app/portfolio) · [Portfolio case study](https://nullinthehead.github.io/DA-Portfolio/projects/investmate/) · [Accounting examples](docs/ledger.md) · [Development and deployment](docs/operations.md) · [Test workflow](.github/workflows/verify.yml)
 
 ![InvestMate demo with a holdings balance, asset allocation and per-asset returns](docs/portfolio.png)
 
@@ -32,7 +32,7 @@ Open the local address printed by Vite. The starting portfolio uses fictional pr
 | Accounts       | [Firebase Authentication](src/cloud/account.js) supports email sign-in, sign-up, profile changes and password updates with reauthentication. [Firestore](src/domain/repository.mjs) persists private trades, balances, thresholds and feedback. |
 | Access control | [Rules](firestore.rules) enforce ownership, immutable entries and atomic balance changes. [Emulator tests](tests/firestore.test.mjs) check denied writes and concurrent sales.                                                                  |
 
-**Cloud access defaults to off.** The demo works without a local environment file. A cloud build requires browser settings plus a separate project-specific opt-in after reviewing and applying the rules. The public demo does not load the Firebase client. Use [the local emulator walkthrough](docs/operations.md) to try accounts with fictional credentials.
+**Cloud access defaults to off.** The demo works without a local environment file. A cloud build requires browser settings plus a separate project-specific opt-in after reviewing and applying the rules. The dedicated `/demo` route skips Firebase even when the browser has an active account. **Exit demo** returns to the workspace. Sign out before sharing your device. Use [the local emulator walkthrough](docs/operations.md) to try accounts with fictional credentials.
 
 ## Verify
 

@@ -237,3 +237,79 @@ test("reader loads confirmed transactions and alerts together", async () => {
   assert.equal(summarize(book.trades).positions.BTC.units, 40000000);
   assert.deepEqual(book.alerts, [alert]);
 });
+
+test("legacy profile names can be repaired without touching existing fields", async () => {
+  const legacy = {
+    email: "legacy@example.test",
+    phone: "",
+    preferences: { smsAlerts: false, priceAlerts: true },
+    fullName: { given: "Old" },
+    displayName: "  Old Tester  ",
+  };
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users/alice"), legacy);
+  });
+  assert.equal(await loadName(alice, "alice"), "Old Tester");
+  await assertSucceeds(saveName(alice, "alice", "Repaired"));
+  assert.deepEqual((await getDoc(doc(alice, "users/alice"))).data(), {
+    ...legacy,
+    fullName: "Repaired",
+  });
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice"),
+      { fullName: "Renamed", phone: "changed" },
+      { merge: true },
+    ),
+  );
+  await assertFails(saveName(alice, "alice", "x".repeat(81)));
+});
+
+test("malformed legacy values do not become form content or disclose another field", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users/alice"), {
+      email: "legacy@example.test",
+      fullName: 42,
+      phone: "unknown",
+    });
+  });
+  assert.equal(await loadName(alice, "alice"), "");
+  assert.equal(await loadName(bob, "bob"), "");
+});
+
+test("an invalid listener cannot return a previously valid book after an alert write", async () => {
+  await recordTrade(alice, "alice", buy);
+  const updates = [];
+  const errors = [];
+  const stop = watchBook(
+    alice,
+    "alice",
+    (book) => updates.push(book),
+    (error) => errors.push(error),
+  );
+  async function waitFor(predicate) {
+    for (let i = 0; i < 120 && !predicate(); i++)
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.ok(predicate());
+  }
+  try {
+    await waitFor(() => updates.length > 0);
+    const firstCount = updates.length;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "users/alice/trades/bad"), {
+        side: "invalid",
+      });
+    });
+    await waitFor(() => errors.length > 0);
+    await saveAlert(alice, "alice", alert);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), "users/alice/trades/bad"));
+    });
+    await waitFor(
+      () => updates.length > firstCount && updates.at(-1).alerts.length === 1,
+    );
+    assert.equal(updates.length, firstCount + 1);
+  } finally {
+    stop();
+  }
+});

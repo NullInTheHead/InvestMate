@@ -4,9 +4,6 @@ import {
   runTransaction,
   serverTimestamp,
   onSnapshot,
-  setDoc,
-  deleteDoc,
-  addDoc,
   getDoc,
   query,
   limit,
@@ -37,14 +34,34 @@ function recordTrade(db, uid, trade) {
   });
 }
 
+// A normal offline Firestore write may sit pending until the device reconnects.
+// These forms need server confirmation. Use an online commit with one attempt,
+// without an extra read or a retry that might duplicate feedback.
+function commitEntry(db, ref, data, options) {
+  return runTransaction(
+    db,
+    async (transaction) => {
+      if (data === null) transaction.delete(ref);
+      else if (options) transaction.set(ref, data, options);
+      else transaction.set(ref, data);
+      return ref;
+    },
+    { maxAttempts: 1 },
+  );
+}
+
 function saveAlert(db, uid, alert, remove = false) {
   const ref = doc(db, "users", uid, "alerts", alertKey(alert));
-  return remove ? deleteDoc(ref) : setDoc(ref, alert);
+  return commitEntry(db, ref, remove ? null : alert);
 }
 
 function watchBook(db, uid, onBook, onError) {
   const book = {};
   function listen(name, maximum, convert) {
+    function invalidate(error) {
+      delete book[name];
+      onError(error);
+    }
     const target = query(
       collection(db, "users", uid, name),
       limit(maximum + 1),
@@ -54,8 +71,12 @@ function watchBook(db, uid, onBook, onError) {
       { includeMetadataChanges: true },
       (snapshot) => {
         if (snapshot.metadata.hasPendingWrites) return;
-        // No first render from a possibly incomplete cache or another session.
-        if (snapshot.metadata.fromCache && !book[name]) return;
+        // Never mix a cache-only or rejected listener with fresh results.
+        if (snapshot.metadata.fromCache) {
+          if (book[name])
+            invalidate(new Error("Account connection interrupted."));
+          return;
+        }
         try {
           if (snapshot.size > maximum)
             throw new Error("Unexpected ledger size.");
@@ -65,10 +86,10 @@ function watchBook(db, uid, onBook, onError) {
             onBook({ ...book });
           }
         } catch (error) {
-          onError(error);
+          invalidate(error);
         }
       },
-      onError,
+      invalidate,
     );
   }
   const removeTrades = listen(
@@ -92,17 +113,25 @@ function watchBook(db, uid, onBook, onError) {
 
 async function loadName(db, uid) {
   const snapshot = await getDoc(doc(db, "users", uid));
-  return snapshot.data()?.fullName || "";
+  const data = snapshot.data();
+  // Early profiles may lack fullName or carry a non-text value. Never
+  // coerce objects or email/phone fields into a public display name.
+  for (const candidate of [data?.fullName, data?.displayName, data?.name]) {
+    if (typeof candidate === "string" && candidate.trim())
+      return candidate.trim();
+  }
+  return "";
 }
 function saveName(db, uid, fullName) {
-  return setDoc(
+  return commitEntry(
+    db,
     doc(db, "users", uid),
     { fullName: fullName.trim() },
     { merge: true },
   );
 }
 function saveFeedback(db, uid, message) {
-  return addDoc(collection(db, "feedback"), {
+  return commitEntry(db, doc(collection(db, "feedback")), {
     uid,
     message: message.trim(),
     timestamp: serverTimestamp(),

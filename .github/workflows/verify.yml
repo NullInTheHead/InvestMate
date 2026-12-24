@@ -46,6 +46,7 @@ jobs:
         run: |
           npm run build
           npm run test:browser
+          npm run test:reviewed
       - name: Build a separate local-only account client
         run: npm run build:emulator
       - name: Verify Firestore rules and account journeys in emulators

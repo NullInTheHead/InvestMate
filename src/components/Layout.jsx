@@ -11,6 +11,7 @@ import {
   Plus,
   ShieldCheck,
 } from "lucide-react";
+import { guestTour } from "../firebase";
 import { useBook } from "../context/BookContext";
 import { useAuth } from "../context/AuthContext";
 import { Dialog, QuoteButton } from "./UI";
@@ -55,7 +56,11 @@ function Header() {
             </NavLink>
           ))}
         </nav>
-        {currentUser ? (
+        {guestTour ? (
+          <a className="account-link" href="/portfolio">
+            Exit demo <ArrowRight size={16} />
+          </a>
+        ) : currentUser ? (
           <NavLink className="account-link" to="/account">
             <UserRound size={17} />
             Account
@@ -134,7 +139,12 @@ export function Workspace({
                 </button>
               </>
             ) : (
-              "Account workspace · Paper trading"
+              <>
+                Account workspace <span aria-hidden="true">·</span>
+                <a className="text-btn" href="/demo">
+                  Explore guest demo
+                </a>
+              </>
             )}
           </div>
         </div>

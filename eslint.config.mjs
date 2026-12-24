@@ -19,7 +19,7 @@ export default [
   {
     files: [
       "api/**/*.js",
-      "scripts/**/*.js",
+      "scripts/**/*.{js,mjs}",
       "tests/**/*.{js,mjs}",
       "*.config.*",
     ],

@@ -195,6 +195,11 @@ test("web config alone never enables a cloud connection", () => {
     REACT_APP_FIREBASE_APP_ID: "demo-app",
   };
   const reviewed = { ...web, REACT_APP_FIRESTORE_RULES_PROJECT: "demo-test" };
+  assert.equal(
+    selectBackend({ ...reviewed, REACT_APP_DEMO_ONLY: "TRUE" }, "example.test")
+      .enabled,
+    false,
+  );
   const emulator = { ...reviewed, REACT_APP_USE_EMULATORS: "true" };
   assert.equal(selectBackend(web, "example.test").enabled, false);
   assert.equal(
@@ -219,5 +224,34 @@ test("web config alone never enables a cloud connection", () => {
     selectBackend({ ...emulator, REACT_APP_DEMO_ONLY: "true" }, "localhost")
       .settings,
     null,
+  );
+});
+
+test("a guest tour suppresses even authorized cloud and emulator projects", () => {
+  const web = {
+    REACT_APP_FIREBASE_PROJECT_ID: "demo-check",
+    REACT_APP_FIREBASE_AUTH_DOMAIN: "example.test",
+    REACT_APP_FIREBASE_API_KEY: "placeholder",
+    REACT_APP_FIREBASE_APP_ID: "demo-only",
+    REACT_APP_FIRESTORE_RULES_PROJECT: "demo-check",
+  };
+  assert.equal(selectBackend(web, "example.test", true).settings, null);
+  assert.equal(
+    selectBackend(
+      { ...web, REACT_APP_USE_EMULATORS: "true" },
+      "127.0.0.1",
+      true,
+    ).settings,
+    null,
+  );
+  assert.equal(
+    selectBackend({ ...web, REACT_APP_USE_EMULATORS: "TRUE" }, "localhost")
+      .enabled,
+    false,
+  );
+  assert.equal(
+    selectBackend({ ...web, REACT_APP_FIREBASE_APP_ID: "   " }, "example.test")
+      .enabled,
+    false,
   );
 });

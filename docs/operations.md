@@ -10,6 +10,8 @@ Use Node 24, npm and a POSIX terminal. The project contains a Vite React client,
 | Local emulators        | Local Firebase Auth and Firestore with the fixed project ID `demo-investmate`.                                | Account prices come from the quote function. Browser tests intercept it with deterministic data.    |
 | Reviewed cloud project | Explicit project opt-in, Firebase Auth and owner-scoped Firestore records.                                    | A current snapshot is requested on account load. Refresh manually afterward.                        |
 
+Visit `/demo` or a nested page like `/demo/transactions` to work entirely in the browser, even with an active account. Guest changes share the same demo storage as the original sample journal. **Exit demo** returns to `/portfolio` and restores any active account. Sign out before handing a device to someone else.
+
 Signing in opens a separate journal. There is no import from the demo. Signing out closes the account listeners. It does not delete cloud records.
 
 ## Local demo and production preview
@@ -60,6 +62,7 @@ npm test
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:reviewed
 npm run build:emulator
 npm run test:firebase
 ```
@@ -69,6 +72,7 @@ If Chrome is already installed, skip the browser download and export `PLAYWRIGHT
 - [Ledger tests](../tests/ledger.test.js) cover parsing, cents, partial exits, conservation, invalid journals, demo storage and cloud gating.
 - [Endpoint tests](../tests/quotes.test.js) stub upstream responses to cover malformed data, cache sharing, invalid methods, unexpected parameters and outages. A [runtime check](../tests/function.test.js) verifies cold startup with synchronous loading of ES modules disabled.
 - [Browser checks](../tests/browser/app.spec.js) test the production build, including narrow viewports, CSV downloads, route reloads, price scenarios and an unavailable provider. The public account check is only applicable without emulators. [Automated accessibility checks](../tests/browser/accessibility.spec.js) inspect the dashboard, trade dialog and sign-in page with axe. A clean scan cannot guarantee full accessibility.
+- [The review switch test](../scripts/check-reviewed.mjs) builds twice with fictional browser settings and blocks remote requests. A mismatch must disable sign-in and a match must expose it. Both builds must support direct guest navigation. This verifies client selection only.
 - `npm run build:emulator` writes a separate client to `build-emulator/`. `npm run test:firebase` starts the isolated services, runs [the rules suite](../tests/firestore.test.mjs) and repeats the browser checks against this client. The authenticated journey runs only here. `npm run emulators` runs the rules suite alone.
 
 ## Firestore data contract
@@ -92,5 +96,9 @@ Vercel builds the project root with `npm run build` and serves `build/`. The Nod
 **Public demo** — Leave the review gate unset. You can also force demo mode with `REACT_APP_DEMO_ONLY=true`. No Firebase secret, service account or market API key belongs in this build.
 
 **Separate cloud setup** — Only for a project you administer. Review [the rules](../firestore.rules) against existing collections, test them in emulators, enable email/password authentication and apply the reviewed rules through the project's normal change process. A Vercel build does not install Firestore rules. Verify owner and cross-account access before enabling the client. Use [the example](../.env.example) for local overrides or the corresponding build variables. Set `REACT_APP_FIRESTORE_RULES_PROJECT` to the reviewed Firebase project ID, then rebuild.
+
+Use the default Firestore database and authorize the production hostname in Firebase Authentication. Supply the four browser values listed in the example, leave `REACT_APP_USE_EMULATORS` and `REACT_APP_DEMO_ONLY` unset, and match the review variable exactly to `REACT_APP_FIREBASE_PROJECT_ID`. To disable cloud access in a future build, set `REACT_APP_DEMO_ONLY=true` and rebuild. Existing clients still require server-side protection.
+
+When upgrading an older profile, the app tries nonempty string values in order from `fullName`, `displayName` and `name`. Saving merges only `fullName`. Use fictional emulator records to verify unrelated fields survive. Profile, threshold and feedback writes require server confirmation. A failed profile write does not undo Firebase Authentication registration. Check the rules and retry the profile edit from the account page.
 
 Earlier revisions included Firebase web identifiers. Browser settings are public and cannot authorize access. The matching project ID records operator intent. It cannot verify the remote rules. Any other client can contact Firebase independently. Keep service credentials out of Git and out of all client variables. Review active rules, API restrictions, quotas, retention, deletion and abuse controls before accepting real users. This prototype includes no administrative interface, automated deletion or notification service.

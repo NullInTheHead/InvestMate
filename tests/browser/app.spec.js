@@ -246,6 +246,7 @@ test("emulators persist paper entries, profile changes, feedback and a reauthent
   await expect(heading(page, "Welcome back")).toBeVisible();
   await link(page, "Continue with the demo").click();
   await expect(page.getByTestId("balance")).toHaveText("$13,506.75");
+  await link(page, "Exit demo").click();
   await link(page, "Sign in").click();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(changed);
@@ -253,4 +254,53 @@ test("emulators persist paper entries, profile changes, feedback and a reauthent
   await expect(page.getByTestId("balance")).toHaveText("$274.65");
   await link(page, "Account").click();
   await expect(page.getByLabel("Full name")).toHaveValue("Updated Tester");
+});
+
+test("the dedicated guest tour is reloadable without account requests", async ({
+  page,
+}) => {
+  const accountRequests = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.port === "9198" ||
+      url.port === "8182" ||
+      url.hostname !== "127.0.0.1" ||
+      /\/assets\/(?:account|records|app)-/.test(url.pathname)
+    )
+      accountRequests.push(url.pathname);
+  });
+  await page.goto("/demo");
+  await expect(page.getByTestId("balance")).toHaveText("$13,506.75");
+  await buy(page);
+  await link(page, "Transactions").click();
+  await expect(page).toHaveURL(/\/demo\/transactions$/);
+  await page.reload();
+  await expect(page.locator(".activity tbody tr")).toHaveCount(6);
+  await link(page, "Portfolio").click();
+  await expect(page.getByTestId("balance")).toHaveText("$13,781.40");
+  expect(accountRequests).toEqual([]);
+});
+
+test("a signed-in visitor can play with the demo and return to untouched records", async ({
+  page,
+}) => {
+  test.skip(!emulated, "Uses the isolated Auth emulator.");
+  await page.goto("/auth");
+  await button(page, "New to InvestMate? Create account").click();
+  await page.getByLabel("Full name").fill("Demo visitor");
+  await page.getByLabel("Email address").fill(randomUUID() + "@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
+  await button(page, "Create account").click();
+  await link(page, "Portfolio").click();
+  await buy(page);
+  await expect(page.getByTestId("balance")).toHaveText("$274.65");
+  await link(page, "Explore guest demo").click();
+  await expect(page.getByTestId("balance")).toHaveText("$13,506.75");
+  await buy(page);
+  await expect(page.getByTestId("balance")).toHaveText("$13,781.40");
+  await link(page, "Exit demo").click();
+  await expect(page.getByTestId("balance")).toHaveText("$274.65");
+  await link(page, "Transactions").click();
+  await expect(page.locator(".activity tbody tr")).toHaveCount(1);
 });

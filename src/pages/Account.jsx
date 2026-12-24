@@ -142,7 +142,8 @@ export default function Account() {
             />
           </label>
           <p className="muted">
-            Your trades and alerts belong to this account.{" "}
+            <a href="/demo">Explore the guest demo</a> without changing your
+            account. You will stay signed in on this device.{" "}
             <Link to="/privacy">Review data storage</Link>.
           </p>
         </AccountForm>
